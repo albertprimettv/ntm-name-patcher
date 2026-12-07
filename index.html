@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NTM Name Patcher — IPS Generator (Pyodide)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --input-bg: #0f172a;
+      --status-loading: #f59e0b;
+      --status-ready: #22c55e;
+      --status-error: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 1.75rem;
+    }
+
+    h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.75rem;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      color: var(--status-loading);
+    }
+
+    .status-dot {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-badge.is-ready {
+      color: var(--status-ready);
+    }
+
+    .status-badge.is-error {
+      color: var(--status-error);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+
+    .hint {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    textarea {
+      min-height: 190px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      resize: vertical;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .cpu-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      margin-top: 1.5rem;
+    }
+
+    button {
+      padding: 0.7rem 1.25rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #475569;
+    }
+
+    .log-box {
+      background: #090d16;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+      color: #cbd5e1;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>NTM Name Patcher</h1>
+      <p class="subtitle">Fetches <code>./ntm-name-patcher.py</code> and runs <code>generate_ips_bytes</code> in your browser via Pyodide.</p>
+    </header>
+
+    <form id="patcher-form">
+      <!-- Title Screen -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Title Screen</h2>
+        </div>
+        <label for="title">Title Text</label>
+        <input type="text" id="title" name="title" maxlength="24" placeholder="Leave blank to omit" />
+        <span class="hint">Omitted when blank. Otherwise trimmed, truncated to 24 chars, and centered.</span>
+      </div>
+
+      <!-- Player Names -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Player Names</h2>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="player1">Player 1 Name</label>
+            <input type="text" id="player1" name="player1" maxlength="12" placeholder="PLAYER 1" />
+            <span class="hint">Defaults independently to <code>PLAYER 1</code> when left blank (max 12 chars).</span>
+          </div>
+          <div>
+            <label for="player2">Player 2 Name</label>
+            <input type="text" id="player2" name="player2" maxlength="12" placeholder="PLAYER 2" />
+            <span class="hint">Defaults independently to <code>PLAYER 2</code> when left blank (max 12 chars).</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CPU Leaderboard -->
+      <div class="card">
+        <div class="card-header">
+          <h2>CPU Leaderboard Names</h2>
+        </div>
+        <label for="cpu-names">CPU Names (one per line)</label>
+        <textarea id="cpu-names" name="cpu" placeholder="Leave blank to omit CPU leaderboard patch"></textarea>
+        <div class="cpu-meta">
+          <span id="cpu-count">0 unique names entered (0 non-empty lines)</span>
+          <span>Omitted when empty • &lt;31 filled from defaults • &gt;31 sampled to 31 • max 12 chars each</span>
+        </div>
+      </div>
+
+      <!-- Output File -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Output File</h2>
+        </div>
+        <label for="outfile">Output Filename</label>
+        <input type="text" id="outfile" name="outfile" value="200-p1.p1.ips" />
+        <span class="hint">Defaults to <code>200-p1.p1.ips</code>.</span>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary" id="download-btn" disabled>Download IPS Patch</button>
+          <button type="button" class="btn-secondary" id="clear-cpu-btn">Clear CPU Names</button>
+        </div>
+        <div id="fallback-link-wrap" style="margin-top: 0.75rem;"></div>
+      </div>
+    </form>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Patch Log</h2>
+        <span id="pyodide-status" class="status-badge" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="pyodide-status-text">Pyodide: Loading...</span>
+        </span>
+      </div>
+      <div id="patch-log" class="log-box">Preloading Python runtime and fetching ./ntm-name-patcher.py...</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+  <script>
+    const PYTHON_SCRIPT_URL = "./ntm-name-patcher.py";
+
+    const BROWSER_BRIDGE_CODE = `
+def run_web_patcher(title_raw: str, p1_raw: str, p2_raw: str, cpu_raw_lines: list[str]):
+    return generate_ips_bytes(title_raw, p1_raw, p2_raw, cpu_raw_lines)
+`;
+
+    let pyodidePromise = null;
+    let pyodideInstance = null;
+
+    function stripCliMainBlock(pySource) {
+      const normalized = pySource.replace(/\r\n/g, "\n");
+      const markerIndex = normalized.indexOf("\ndef main(");
+      return markerIndex !== -1 ? normalized.slice(0, markerIndex) : normalized;
+    }
+
+    function setRuntimeStatus(state, label, logBox) {
+      const badge = document.getElementById("pyodide-status");
+      const textEl = document.getElementById("pyodide-status-text");
+      if (!badge || !textEl) return;
+
+      badge.classList.remove("is-ready", "is-error");
+      if (state === "ready") {
+        badge.classList.add("is-ready");
+      } else if (state === "error") {
+        badge.classList.add("is-error");
+      }
+      textEl.textContent = label;
+
+      if (logBox && logBox.textContent.startsWith("Preloading Python runtime")) {
+        if (state === "ready") {
+          logBox.textContent = `Loaded ${PYTHON_SCRIPT_URL} into Pyodide. Configure fields above and click "Download IPS Patch".`;
+        } else if (state === "error") {
+          logBox.textContent = `!! Failed to initialize runtime: ${label}`;
+        }
+      }
+    }
+
+    function preloadPyodide(logBox) {
+      if (pyodideInstance) return Promise.resolve(pyodideInstance);
+      if (!pyodidePromise) {
+        setRuntimeStatus("loading", "Pyodide: Loading...", logBox);
+        pyodidePromise = (async () => {
+          try {
+            const response = await fetch(PYTHON_SCRIPT_URL, { cache: "no-store" });
+            if (!response.ok) {
+              throw new Error(`Could not fetch ${PYTHON_SCRIPT_URL} (HTTP ${response.status}). Serve over HTTP/HTTPS rather than file://.`);
+            }
+            const rawPython = await response.text();
+            const libraryPython = stripCliMainBlock(rawPython);
+
+            const pyodide = await loadPyodide();
+            pyodide.FS.writeFile("/ntm-name-patcher.py", rawPython, { encoding: "utf8" });
+
+            await pyodide.runPythonAsync(`
+_ns = {"__name__": "ntm_name_patcher_web"}
+exec(${JSON.stringify(libraryPython)}, _ns)
+globals().update({k: v for k, v in _ns.items() if not k.startswith("__")})
+del _ns
+`);
+            await pyodide.runPythonAsync(BROWSER_BRIDGE_CODE);
+
+            pyodideInstance = pyodide;
+            setRuntimeStatus("ready", "Pyodide: Ready", logBox);
+            return pyodide;
+          } catch (err) {
+            pyodidePromise = null;
+            setRuntimeStatus("error", "Pyodide: Error", logBox);
+            throw err;
+          }
+        })();
+      }
+      return pyodidePromise;
+    }
+
+    function toBase64(bytes) {
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    function hasAnyPatchChanges() {
+      const titleVal = document.getElementById("title").value.trim();
+      const p1Val = document.getElementById("player1").value.trim();
+      const p2Val = document.getElementById("player2").value.trim();
+      const cpuLines = document.getElementById("cpu-names").value
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+
+      return Boolean(titleVal || p1Val || p2Val || cpuLines.length > 0);
+    }
+
+    function updateDownloadButtonState(isSubmitting = false) {
+      const downloadBtn = document.getElementById("download-btn");
+      if (!downloadBtn) return;
+      downloadBtn.disabled = isSubmitting || !hasAnyPatchChanges();
+    }
+
+    function updateCpuCounter() {
+      const cpuTextarea = document.getElementById("cpu-names");
+      const cpuCountEl = document.getElementById("cpu-count");
+      if (!cpuTextarea || !cpuCountEl) return;
+
+      const lines = cpuTextarea.value
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+      const uniqueCount = new Set(lines).size;
+      cpuCountEl.textContent =
+        `${uniqueCount} unique name${uniqueCount === 1 ? "" : "s"} entered (${lines.length} non-empty line${lines.length === 1 ? "" : "s"})`;
+      updateDownloadButtonState();
+    }
+
+    function initApp() {
+      const titleInput = document.getElementById("title");
+      const p1Input = document.getElementById("player1");
+      const p2Input = document.getElementById("player2");
+      const cpuTextarea = document.getElementById("cpu-names");
+      const clearCpuBtn = document.getElementById("clear-cpu-btn");
+      const downloadBtn = document.getElementById("download-btn");
+      const form = document.getElementById("patcher-form");
+      const fallbackContainer = document.getElementById("fallback-link-wrap");
+      const logBox = document.getElementById("patch-log");
+
+      preloadPyodide(logBox).catch((err) => {
+        console.error("Pyodide preload error:", err);
+        if (logBox) {
+          logBox.textContent = `!! ${err.message}`;
+        }
+      });
+
+      titleInput.addEventListener("input", () => updateDownloadButtonState());
+      p1Input.addEventListener("input", () => updateDownloadButtonState());
+      p2Input.addEventListener("input", () => updateDownloadButtonState());
+      cpuTextarea.addEventListener("input", updateCpuCounter);
+
+      clearCpuBtn.addEventListener("click", () => {
+        cpuTextarea.value = "";
+        updateCpuCounter();
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!hasAnyPatchChanges()) {
+          updateDownloadButtonState(false);
+          return;
+        }
+        updateDownloadButtonState(true);
+
+        try {
+          const pyodide = await preloadPyodide(logBox);
+          const runWebPatcherFn = pyodide.globals.get("run_web_patcher");
+
+          const titleVal = titleInput.value;
+          const p1Val = p1Input.value;
+          const p2Val = p2Input.value;
+          const cpuLines = cpuTextarea.value.split(/\r?\n/);
+
+          const pyResult = runWebPatcherFn(titleVal, p1Val, p2Val, cpuLines);
+          const [byteListProxy, pyLogsProxy] = pyResult.toJs();
+          const ipsBytes = new Uint8Array(byteListProxy);
+          const logs = Array.from(pyLogsProxy);
+
+          pyResult.destroy();
+          runWebPatcherFn.destroy();
+
+          const rawFilename = document.getElementById("outfile").value.trim() || "200-p1.p1.ips";
+          const filename = rawFilename.toLowerCase().endsWith(".ips") ? rawFilename : `${rawFilename}.ips`;
+
+          const dataUrl = `data:application/octet-stream;base64,${toBase64(ipsBytes)}`;
+          const link = document.createElement("a");
+          link.href = dataUrl;
+          link.download = filename;
+          link.textContent = `If download did not start automatically, click here to save ${filename}`;
+          link.style.color = "#38bdf8";
+          link.style.fontSize = "0.9rem";
+
+          fallbackContainer.replaceChildren(link);
+          document.body.appendChild(link);
+          link.click();
+          setTimeout(() => {
+            if (link.parentNode === document.body) {
+              document.body.removeChild(link);
+            }
+          }, 1500);
+
+          logs.push(`++ Generated [${filename}] (${ipsBytes.length} bytes) via run_web_patcher`);
+          logBox.textContent = logs.join("\n");
+        } catch (err) {
+          logBox.textContent = `!! Error generating patch: ${err.message}`;
+        } finally {
+          updateDownloadButtonState(false);
+        }
+      });
+
+      updateCpuCounter();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>

@@ -71,6 +71,11 @@ Each course has its own set of pointer to the start of its leaderboard names.  F
 Implementation simplicity.
 
 ## Version History
+### 2026-12-06
+- Refactor to support calling from webpage
+- Fix CPU name duplication if leaderboard needs to be filled
+- Add explicit `byteorder="big"` for 3.9.6 compatibility for MiSTer
+- Lint/whitespace fixes
 ### 2026-11-15
 - Randomize name list if more than 31 entries exist in input json
 ### 2026-09-26
